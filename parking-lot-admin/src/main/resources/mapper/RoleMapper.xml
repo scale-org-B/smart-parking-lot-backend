@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cetuer.parking.admin.mapper.RoleMapper">
+    <resultMap id="RoleResultMap" type="com.cetuer.parking.admin.domain.Role">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="name" jdbcType="VARCHAR" property="name"/>
+        <result column="order" jdbcType="INTEGER" property="order"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <sql id="selectRoleVo">
+        SELECT id,
+               `name`,
+               `order`,
+               `status`,
+               create_time,
+               update_time
+        FROM `smart-parking-lot`.role
+    </sql>
+
+    <select id="selectRoleAll" resultMap="RoleResultMap">
+        <include refid="selectRoleVo"/>
+    </select>
+
+    <select id="selectRolesByUserId" resultMap="RoleResultMap">
+        SELECT DISTINCT r.id,
+                        r.`name`,
+                        r.`order`,
+                        r.`status`,
+                        r.create_time,
+                        r.update_time
+        FROM `smart-parking-lot`.role r
+                     LEFT JOIN `smart-parking-lot`.user_role ur ON r.id = ur.role_id
+                     LEFT JOIN `smart-parking-lot`.`user` u ON ur.user_id = u.id
+        WHERE u.id = #{userId}
+    </select>
+
+    <select id="isAdminRole" parameterType="Integer" resultType="java.lang.Boolean">
+        SELECT COUNT(1)
+        FROM `smart-parking-lot`.role r
+                     LEFT JOIN `smart-parking-lot`.user_role ur ON r.id = ur.role_id
+                     LEFT JOIN `smart-parking-lot`.`user` u ON ur.user_id = u.id
+        WHERE ur.user_id = #{userId}
+          AND ur.role_id = 1
+    </select>
+
+    <select id="selectRoleList" parameterType="com.cetuer.parking.admin.domain.Role" resultMap="RoleResultMap">
+        <include refid="selectRoleVo"/>
+        <where>
+            <if test="name != null and name != ''">
+                AND name like concat('%', #{name}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+        </where>
+        ORDER BY `order`
+    </select>
+
+    <select id="selectRoleByRoleName" parameterType="String" resultMap="RoleResultMap">
+        <include refid="selectRoleVo"/>
+        WHERE name = #{roleName}
+    </select>
+
+    <insert id="insertRole" parameterType="com.cetuer.parking.admin.domain.Role" useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO `smart-parking-lot`.role(
+        <if test="name != null and name != ''">
+            name,
+        </if>
+        <if test="order != null">
+            `order`,
+        </if>
+        <if test="status != null">
+            status,
+        </if>
+        create_time)values(
+        <if test="name != null and name != ''">
+            #{name},
+        </if>
+        <if test="order != null">
+            #{order},
+        </if>
+        <if test="status != null">
+            #{status},
+        </if>
+        sysdate())
+    </insert>
+
+    <select id="selectRolesByRoleId" parameterType="Integer" resultMap="RoleResultMap">
+        <include refid="selectRoleVo"/>
+        WHERE id = #{roleId}
+    </select>
+
+    <update id="updateRole" parameterType="com.cetuer.parking.admin.domain.Role">
+        UPDATE `smart-parking-lot`.role
+        <set>
+            <if test="name != null and name != ''">
+                name = #{name},
+            </if>
+            <if test="order != null">
+                `order` = #{order},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            update_time = sysdate()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteByRoleIds" parameterType="Integer">
+        DELETE
+        FROM `smart-parking-lot`.role WHERE id IN
+        <foreach collection="array" item="roleId" open="(" separator="," close=")">
+            #{roleId}
+        </foreach>
+    </delete>
+
+    <select id="selectRoleListNoAdminAndOneself" resultMap="RoleResultMap">
+        <include refid="selectRoleVo"/>
+        WHERE id NOT IN (1
+        <foreach collection="oneselfRoles" item="oneselfRole">
+            , #{oneselfRole}
+        </foreach>)
+        <if test="role.name != null and role.name != ''">
+            AND name like concat('%', #{role.name}, '%')
+        </if>
+        <if test="role.status != null">
+            AND status = #{role.status}
+        </if>
+        ORDER BY `order`
+    </select>
+</mapper>

@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.cetuer.parking.admin.mapper.UserMapper">
+    <resultMap id="UserResultMap" type="com.cetuer.parking.admin.api.domain.User">
+        <id column="id" jdbcType="INTEGER" property="id"/>
+        <result column="username" jdbcType="VARCHAR" property="username"/>
+        <result column="password" jdbcType="VARCHAR" property="password"/>
+        <result column="avatar" jdbcType="VARCHAR" property="avatar"/>
+        <result column="phone" jdbcType="VARCHAR" property="phone"/>
+        <result column="email" jdbcType="VARCHAR" property="email"/>
+        <result column="nickname" jdbcType="VARCHAR" property="nickname"/>
+        <result column="note" jdbcType="VARCHAR" property="note"/>
+        <result column="status" jdbcType="INTEGER" property="status"/>
+        <result column="create_time" jdbcType="TIMESTAMP" property="createTime"/>
+        <result column="update_time" jdbcType="TIMESTAMP" property="updateTime"/>
+    </resultMap>
+
+    <sql id="selectUserVo">
+        SELECT id,
+               username,
+               `password`,
+               avatar,
+               phone,
+               email,
+               nickname,
+               note,
+               `status`,
+               create_time,
+               update_time
+        FROM `smart-parking-lot`.`user`
+    </sql>
+
+    <select id="selectUserByUsername" parameterType="String" resultMap="UserResultMap">
+        <include refid="selectUserVo"/>
+        WHERE username = #{userName}
+    </select>
+
+    <select id="selectUserByUserId" parameterType="Integer" resultMap="UserResultMap">
+        <include refid="selectUserVo"/>
+        WHERE id = #{userId}
+    </select>
+
+    <select id="selectUserList" parameterType="com.cetuer.parking.admin.api.domain.User" resultMap="UserResultMap">
+        <include refid="selectUserVo"/>
+        <where>
+            <if test="username != null and username != ''">
+                AND username like concat('%', #{username}, '%')
+            </if>
+            <if test="status != null">
+                AND status = #{status}
+            </if>
+            <if test="phone != null and phone != ''">
+                AND phone like concat('%', #{phone}, '%')
+            </if>
+        </where>
+    </select>
+
+    <select id="selectUserListNoAdmin" resultMap="UserResultMap">
+        <include refid="selectUserVo"/>
+        WHERE id != 1
+        <if test="username != null and username != ''">
+            AND username like concat('%', #{username}
+                    , '%')
+        </if>
+        <if test="status != null">
+            AND status = #{status}
+        </if>
+        <if test="phone != null and phone != ''">
+            AND phone like concat('%'
+                    , #{phone}
+                    , '%')
+        </if>
+    </select>
+
+    <delete id="deleteByIds" parameterType="Integer">
+        DELETE
+        FROM `smart-parking-lot`.user WHERE id IN
+        <foreach collection="array" item="userId" open="(" separator="," close=")">
+            #{userId}
+        </foreach>
+    </delete>
+
+    <insert id="insertUser" parameterType="com.cetuer.parking.admin.api.domain.User" useGeneratedKeys="true"
+            keyProperty="id">
+        INSERT INTO `smart-parking-lot`.user(
+        <if test="username != null and username != ''">
+            username,
+        </if>
+        <if test="password != null and password != ''">
+            password,
+        </if>
+        <if test="phone != null and phone != ''">
+            phone,
+        </if>
+        <if test="email != null and email != ''">
+            email,
+        </if>
+        <if test="nickname != null and nickname != ''">
+            nickname,
+        </if>
+        <if test="note != null and note != ''">
+            note,
+        </if>
+        <if test="status != null">
+            status,
+        </if>
+        create_time)values(
+        <if test="username != null and username != ''">
+            #{username},
+        </if>
+        <if test="password != null and password != ''">
+            #{password},
+        </if>
+        <if test="phone != null and phone != ''">
+            #{phone},
+        </if>
+        <if test="email != null and email != ''">
+            #{email},
+        </if>
+        <if test="nickname != null and nickname != ''">
+            #{nickname},
+        </if>
+        <if test="note != null and note != ''">
+            #{note},
+        </if>
+        <if test="status != null">
+            #{status},
+        </if>
+        sysdate())
+    </insert>
+
+    <update id="updateUser" parameterType="com.cetuer.parking.admin.api.domain.User">
+        UPDATE `smart-parking-lot`.user
+        <set>
+            <if test="password != null and password != ''">
+                password = #{password},
+            </if>
+            <if test="avatar != null and avatar != ''">
+                avatar = #{avatar},
+            </if>
+            <if test="phone != null and phone != ''">
+                phone = #{phone},
+            </if>
+            <if test="email != null and email != ''">
+                email = #{email},
+            </if>
+            <if test="nickname != null and nickname != ''">
+                nickname = #{nickname},
+            </if>
+            <if test="note != null and note != ''">
+                note = #{note},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            update_time = sysdate()
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateAvatar">
+        UPDATE `smart-parking-lot`.user
+        SET avatar = #{avatar}
+        WHERE id = #{id}
+    </update>
+
+    <select id="selectAllocatedList" resultMap="UserResultMap">
+        SELECT DISTINCT u.id,
+                        u.username,
+                        u.nickname,
+                        u.email,
+                        u.phone,
+                        u.status,
+                        u.create_time
+        FROM `smart-parking-lot`.`user` u
+                     LEFT JOIN `smart-parking-lot`.user_role ur ON u.id = ur.user_id
+                WHERE role_id = #{roleId}
+        <if test="username != null and username != ''">
+            AND username like concat('%', #{username}, '%')
+        </if>
+        <if test="phone != null and phone != ''">
+            AND phone like concat('%', #{phone}, '%')
+        </if>
+    </select>
+
+    <select id="selectUnallocatedList" resultMap="UserResultMap">
+        SELECT id,
+               username,
+               nickname,
+               email,
+               phone,
+               status,
+               create_time
+        FROM `smart-parking-lot`.`user`
+                WHERE id NOT IN (
+                SELECT u.id
+                FROM `smart-parking-lot`.`user` u
+                             INNER JOIN `smart-parking-lot`.user_role ur ON u.id = ur.user_id
+                WHERE role_id = #{roleId})
+        <if test="username != null and username != ''">
+            AND username like concat('%', #{username}, '%')
+        </if>
+        <if test="phone != null and phone != ''">
+            AND phone like concat('%', #{phone}, '%')
+        </if>
+    </select>
+</mapper>
